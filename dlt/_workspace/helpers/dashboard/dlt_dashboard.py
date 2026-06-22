@@ -720,6 +720,7 @@ def utils_discover_profiles(mo_query_var_profile: str, mo_cli_arg_profile: str):
 
         def _on_profile_change(v: str) -> None:
             mo.query_params().set("profile", v)
+            mo.query_params().set("pipeline", None)
 
         dlt_profile_select = mo.ui.dropdown(
             options=options,

@@ -381,6 +381,28 @@ def test_workspace_profile_dev(page: Page):
             expect(page.get_by_role("row", name="fruitshop").first).to_be_visible()
 
 
+def test_workspace_profile_dropdown_switch(page: Page):
+    """Switching profile via dropdown must not carry the previous profile's pipeline selection."""
+    test_port = 2721
+    with isolated_workspace("pipelines"):
+        switch_profile("prod")
+        pf = dlt.pipeline(pipeline_name="fruit_pipeline", destination="duckdb")
+        pf.run(fruitshop_source())
+
+        with start_dashboard(port=test_port):
+            # start with prod profile and fruit_pipeline selected (both params in URL)
+            page.goto(f"http://localhost:{test_port}/?profile=prod&pipeline=fruit_pipeline")
+            expect(page.get_by_role("switch", name="overview")).to_be_visible(timeout=20000)
+
+            # switch to tests profile via dropdown — this is the bug scenario
+            page.get_by_label("Profile:").click()
+            page.get_by_role("option", name="tests").click()
+
+            # the stale pipeline=fruit_pipeline must be cleared; no attach-error should appear
+            error_text = f"Could not attach to pipeline fruit_pipeline"
+            expect(page.get_by_text(error_text)).not_to_be_visible(timeout=10000)
+
+
 def test_broken_trace_pipeline(page: Page, broken_trace_pipeline: Any, pipelines_dir: Path):
     """Dashboard should still render overview even if the last trace file is corrupted."""
     _open_pipeline(page, "broken_trace_pipeline")
